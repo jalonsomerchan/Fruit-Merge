@@ -587,6 +587,12 @@ h2 {
   background: linear-gradient(135deg, var(--accent), var(--hot));
 }
 
+.modal .modal-secondary {
+  margin-top: 9px;
+  color: #3a2410;
+  background: rgba(255, 255, 255, 0.72);
+}
+
 .about-modal .about-points {
   display: grid;
   gap: 8px;

@@ -1,4 +1,4 @@
-const CACHE_NAME = "fruit-merge-v6";
+const CACHE_NAME = "fruit-merge-v7";
 const APP_SHELL = [
   "/",
   "/index.html",
@@ -28,6 +28,10 @@ self.addEventListener("activate", (event) => {
       )
       .then(() => self.clients.claim())
   );
+});
+
+self.addEventListener("message", (event) => {
+  if (event.data?.type === "SKIP_WAITING") self.skipWaiting();
 });
 
 function isFreshAsset(request) {

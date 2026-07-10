@@ -1,6 +1,7 @@
 import { powerFor, spriteFor } from "../core/config.js";
 
 const tileNodes = new Map();
+let previousScore = 0;
 
 function key(pos) {
   return `${pos.x},${pos.y}`;
@@ -36,9 +37,16 @@ function renderPathLinks(ui, game) {
 }
 
 export function renderStats(ui, game) {
+  if (game.score > previousScore) {
+    const pill = ui.score.closest(".score-pill");
+    pill?.classList.remove("is-bumping");
+    void pill?.offsetWidth;
+    pill?.classList.add("is-bumping");
+  }
   ui.score.textContent = game.score.toLocaleString("es-ES");
   ui.best.textContent = game.best.toLocaleString("es-ES");
   ui.moves.textContent = game.moves.toString();
+  previousScore = game.score;
 }
 
 function ensureNode(tile, ui) {

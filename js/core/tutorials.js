@@ -152,6 +152,10 @@ const MODE_LESSONS = {
   cleanup: {
     merge: "Limpieza no rellena el tablero. Cada fruta que quitas se va para siempre: objetivo, vaciar lo maximo posible.",
     match3: "Limpieza no rellena el tablero. Cada linea elimina fruta para siempre: piensa antes de cerrar caminos."
+  },
+  objective: {
+    merge: "Objetivo termina cuando alcanzas la puntuacion indicada. Las cadenas largas y las frutas de nivel alto aceleran el progreso.",
+    match3: "Objetivo termina cuando alcanzas la puntuacion indicada. Las lineas de 4 y las cascadas suman muchos mas puntos."
   }
 };
 
@@ -162,7 +166,8 @@ const MODE_NAMES = {
   simple: "Simple",
   limited: "Movimientos limitados",
   obstacles: "Obstaculos",
-  cleanup: "Limpieza"
+  cleanup: "Limpieza",
+  objective: "Objetivo"
 };
 
 function makeStep({ board, title, body, instruction, action }) {

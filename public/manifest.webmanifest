@@ -6,9 +6,10 @@
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
+  "display_override": ["window-controls-overlay", "standalone"],
   "orientation": "portrait",
-  "background_color": "#fff7ed",
-  "theme_color": "#ff7a1a",
+  "background_color": "#fff2ce",
+  "theme_color": "#ff6a25",
   "categories": ["games", "entertainment"],
   "lang": "es",
   "icons": [

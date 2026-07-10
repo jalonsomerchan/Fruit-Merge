@@ -5,8 +5,11 @@ export function qs(selector) {
 export const ui = {
   screens: [...document.querySelectorAll("[data-screen]")],
   startGame: qs("#start-game"),
+  quickPlay: qs("#quick-play"),
+  quickPlayLabel: qs("#quick-play-label"),
   aboutGame: qs("#about-game"),
   shareGame: qs("#share-game"),
+  installGame: qs("#install-game"),
   shareFeedback: qs("#share-feedback"),
   backToStart: qs("#back-to-start"),
   backToVariants: qs("#back-to-variants"),
@@ -23,6 +26,10 @@ export const ui = {
   tutorialInstruction: qs("#tutorial-instruction"),
   modeLabel: qs("#mode-label"),
   modeTimer: qs("#mode-timer"),
+  gameProgress: qs("#game-progress"),
+  progressLabel: qs("#progress-label"),
+  progressValue: qs("#progress-value"),
+  progressBar: qs("#progress-bar"),
   restart: qs("#restart"),
   changeLevel: qs("#change-level"),
   changeMode: qs("#change-mode"),
@@ -43,6 +50,7 @@ export const ui = {
   modalBoard: qs("#modal-board"),
   modalFruits: qs("#modal-fruits"),
   playAgain: qs("#play-again"),
+  backHome: qs("#back-home"),
   aboutDialog: qs("#about-dialog"),
   closeAbout: qs("#close-about")
 };

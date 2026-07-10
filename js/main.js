@@ -22,9 +22,10 @@ import { burst, renderBoard, renderStats, resetRenderer, shockwave } from "./ui/
 
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const posKey = (pos) => `${pos.x},${pos.y}`;
+const SETUP_KEY = "fruitMergeLastSetup";
 
 const PLAY_VARIANTS = {
-  merge: { label: "Normal" },
+  merge: { label: "Fusion" },
   match3: { label: "Match 3" }
 };
 
@@ -35,7 +36,8 @@ const GAME_MODES = {
   simple: { label: "Simple" },
   limited: { label: "Movimientos" },
   obstacles: { label: "Obstaculos" },
-  cleanup: { label: "Limpieza" }
+  cleanup: { label: "Limpieza" },
+  objective: { label: "Objetivo" }
 };
 
 const gameScreen = ui.screens.find((screen) => screen.dataset.screen === "game");
@@ -62,6 +64,12 @@ const MOVE_LIMITS = {
   easy: 35,
   medium: 25,
   hard: 18
+};
+
+const GOAL_TARGETS = {
+  easy: 900,
+  medium: 1800,
+  hard: 3200
 };
 
 const OBSTACLE_COUNTS = {
@@ -95,7 +103,8 @@ const game = {
   tutorialStepCompleted: false,
   tutorialTargetKeys: new Set(),
   tutorialStartKey: "",
-  lastEndWasTutorial: false
+  lastEndWasTutorial: false,
+  goalReached: false
 };
 
 function boot(size = game.size, difficulty = game.difficulty) {
@@ -116,6 +125,7 @@ function boot(size = game.size, difficulty = game.difficulty) {
   game.locked = false;
   game.gameOver = false;
   game.lastEndWasTutorial = false;
+  game.goalReached = false;
   ui.dialog.close?.();
   ui.board.replaceChildren();
   closeMenu();
@@ -207,6 +217,7 @@ function startMessage() {
     if (game.mode === "limited") return `Match 3 con movimientos limitados: tienes ${MOVE_LIMITS[game.difficulty]} movimientos validos.`;
     if (game.mode === "obstacles") return "Match 3 con obstaculos: las rocas bloquean intercambios y caidas.";
     if (game.mode === "cleanup") return "Match 3 limpieza: combina frutas sin que aparezcan nuevas.";
+    if (game.mode === "objective") return `Match 3 objetivo: alcanza ${formatNumber(GOAL_TARGETS[game.difficulty])} puntos.`;
     return "Match 3: intercambia frutas vecinas para formar lineas de 3 o mas.";
   }
 
@@ -216,6 +227,7 @@ function startMessage() {
   if (game.mode === "limited") return `Movimientos limitados: tienes ${MOVE_LIMITS[game.difficulty]} fusiones.`;
   if (game.mode === "obstacles") return "Obstaculos: las rocas bloquean el tablero.";
   if (game.mode === "cleanup") return "Limpieza: vacia el tablero sin que aparezcan frutas nuevas.";
+  if (game.mode === "objective") return `Objetivo: consigue ${formatNumber(GOAL_TARGETS[game.difficulty])} puntos.`;
   return "Nueva partida lista.";
 }
 
@@ -223,6 +235,7 @@ function draw(message) {
   if (message) ui.status.textContent = message;
   renderStats(ui, game);
   updateModeHud();
+  updateGameProgress();
   updateTutorialCoach();
   updateTutorialTargets();
   renderBoard(ui, game);
@@ -305,6 +318,13 @@ function updateModeHud() {
     return;
   }
 
+  if (game.mode === "objective") {
+    const target = GOAL_TARGETS[game.difficulty] ?? GOAL_TARGETS.easy;
+    ui.modeTimer.textContent = `${formatNumber(Math.max(0, target - game.score))} pts`;
+    ui.modeTimer.hidden = false;
+    return;
+  }
+
   if (isMatch3Variant()) {
     ui.modeTimer.textContent = "3+";
     ui.modeTimer.hidden = false;
@@ -313,6 +333,19 @@ function updateModeHud() {
 
   ui.modeTimer.textContent = "";
   ui.modeTimer.hidden = true;
+}
+
+function updateGameProgress() {
+  const active = game.mode === "objective" && !isTutorial();
+  ui.gameProgress.hidden = !active;
+  gameScreen?.classList.toggle("has-progress", active);
+  if (!active) return;
+
+  const target = GOAL_TARGETS[game.difficulty] ?? GOAL_TARGETS.easy;
+  const progress = Math.min(100, Math.round((game.score / target) * 100));
+  ui.progressLabel.textContent = "Objetivo de puntos";
+  ui.progressValue.textContent = `${formatNumber(game.score)} / ${formatNumber(target)}`;
+  ui.progressBar.style.width = `${progress}%`;
 }
 
 function showScreen(name) {
@@ -542,6 +575,7 @@ async function resolveMatch3Cascades(initialGroups = null) {
     for (const pos of cells) game.board[pos.y][pos.x] = null;
     game.score += cells.length * 15 * combo + Math.max(0, longest - 3) * 35 * combo;
     saveBestScore();
+    haptic(combo > 1 ? [12, 28, 18] : 12);
 
     game.exploding.clear();
     const center = cells[Math.floor(cells.length / 2)];
@@ -619,6 +653,7 @@ async function mergePath() {
   game.moves += 1;
   game.score += mergeScore(destinationTile.level) * groupSize;
   saveBestScore();
+  haptic(groupSize >= 4 ? [12, 24, 18] : 12);
   completeTutorialStep();
 
   game.collecting.clear();
@@ -656,6 +691,7 @@ async function mergeClearingPath({ spawn, label }) {
   game.moves += 1;
   game.score += mergeScore(originTile?.level ?? 0) * groupSize;
   saveBestScore();
+  haptic(12);
   completeTutorialStep();
 
   game.collecting.clear();
@@ -703,6 +739,12 @@ function finishTurn() {
   game.locked = false;
 
   if (advanceTutorialIfNeeded()) return;
+
+  if (game.mode === "objective" && game.score >= (GOAL_TARGETS[game.difficulty] ?? GOAL_TARGETS.easy)) {
+    game.goalReached = true;
+    endGame("Objetivo conseguido. Partida completada.");
+    return;
+  }
 
   if (game.mode === "cleanup" && countFruitTiles() === 0) {
     endGame("Limpieza completada: tablero vacio.");
@@ -752,6 +794,14 @@ function getAreaTiles(origin) {
 function saveBestScore() {
   game.best = Math.max(game.best, game.score);
   localStorage.setItem(STORAGE_KEY, game.best.toString());
+}
+
+function haptic(pattern = 15) {
+  try {
+    navigator.vibrate?.(pattern);
+  } catch {
+    // La vibracion es una mejora opcional y no esta disponible en iOS.
+  }
 }
 
 function startModeTimers() {
@@ -849,11 +899,18 @@ function endGame(message) {
   ui.modalBoard.textContent = boardSummary();
   ui.modalFruits.textContent = endGameResourceLabel();
 
+  haptic(game.goalReached ? [30, 45, 70] : 25);
+
   if (tutorialCompleted) {
     ui.modalKicker.textContent = "Tutorial completado";
     ui.modalTitle.textContent = "Ya sabes jugar este modo";
     ui.modalMessage.innerHTML = `Has terminado el tutorial de <strong>${gameModeName()}</strong>. Ahora prueba una partida normal: misma mecanica, tablero vivo y puntuacion real.`;
     ui.playAgain.textContent = "Jugar partida normal";
+  } else if (game.goalReached) {
+    ui.modalKicker.textContent = "Objetivo conseguido";
+    ui.modalTitle.textContent = "¡Reto superado!";
+    ui.modalMessage.innerHTML = `Has alcanzado <strong>${scoreText} puntos</strong>. Prueba un tablero mayor para subir el reto.`;
+    ui.playAgain.textContent = "Jugar otro reto";
   } else {
     ui.modalKicker.textContent = "Resumen";
     ui.modalTitle.textContent = "Partida terminada";
@@ -877,6 +934,63 @@ function toggleMenu() {
   const next = !ui.menuPanel.classList.contains("is-open");
   ui.menuPanel.classList.toggle("is-open", next);
   ui.menuPanel.setAttribute("aria-hidden", String(!next));
+}
+
+function returnHome() {
+  clearModeTimers();
+  clearPath();
+  clearSwapSelection();
+  game.locked = false;
+  game.gameOver = false;
+  game.lastEndWasTutorial = false;
+  ui.dialog.close?.();
+  closeMenu();
+  showScreen("start");
+}
+
+function difficultyName(difficulty) {
+  return ({ easy: "Facil", medium: "Medio", hard: "Dificil" })[difficulty] ?? "Facil";
+}
+
+function loadLastSetup() {
+  try {
+    const setup = JSON.parse(localStorage.getItem(SETUP_KEY) || "null");
+    if (!setup || !PLAY_VARIANTS[setup.variant] || !GAME_MODES[setup.mode]) return null;
+    if (![8, 9, 10].includes(Number(setup.size))) return null;
+    if (!["easy", "medium", "hard"].includes(setup.difficulty)) return null;
+    return setup;
+  } catch {
+    return null;
+  }
+}
+
+function saveLastSetup() {
+  if (game.difficulty === "tutorial") return;
+  localStorage.setItem(SETUP_KEY, JSON.stringify({
+    variant: game.variant,
+    mode: game.mode,
+    size: game.size,
+    difficulty: game.difficulty
+  }));
+  updateQuickPlay();
+}
+
+function updateQuickPlay() {
+  const setup = loadLastSetup();
+  ui.quickPlay.hidden = !setup;
+  if (!setup) return;
+  ui.quickPlayLabel.textContent = `${PLAY_VARIANTS[setup.variant].label} · ${GAME_MODES[setup.mode].label} · ${difficultyName(setup.difficulty)}`;
+}
+
+function playLastSetup() {
+  const setup = loadLastSetup();
+  if (!setup) {
+    showScreen("variants");
+    return;
+  }
+  game.variant = setup.variant;
+  game.mode = setup.mode;
+  boot(Number(setup.size), setup.difficulty);
 }
 
 function shareUrl() {
@@ -911,6 +1025,7 @@ async function shareGame() {
 }
 
 ui.startGame.addEventListener("click", () => showScreen("variants"));
+ui.quickPlay.addEventListener("click", playLastSetup);
 ui.aboutGame.addEventListener("click", () => ui.aboutDialog.showModal());
 ui.closeAbout.addEventListener("click", () => ui.aboutDialog.close());
 ui.shareGame.addEventListener("click", shareGame);
@@ -936,6 +1051,7 @@ ui.playAgain.addEventListener("click", () => {
   }
   boot();
 });
+ui.backHome.addEventListener("click", returnHome);
 ui.variantButtons.forEach((button) => {
   button.addEventListener("click", () => {
     game.variant = button.dataset.variant;
@@ -950,7 +1066,10 @@ ui.modeButtons.forEach((button) => {
 });
 ui.levelButtons.forEach((button) => {
   button.addEventListener("click", () => {
-    boot(Number(button.dataset.size), button.dataset.difficulty);
+    game.size = Number(button.dataset.size);
+    game.difficulty = button.dataset.difficulty;
+    saveLastSetup();
+    boot(game.size, game.difficulty);
   });
 });
 
@@ -964,3 +1083,4 @@ bindInput(ui, game, {
 });
 renderStats(ui, game);
 updateModeHud();
+updateQuickPlay();

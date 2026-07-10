@@ -3,7 +3,8 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <meta name="theme-color" content="#ff7a1a" />
+    <meta name="theme-color" content="#ff6a25" />
+    <meta name="format-detection" content="telephone=no" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-title" content="Fruit Merge" />
@@ -11,7 +12,7 @@
     <meta name="application-name" content="Fruit Merge" />
     <meta name="description" content="Fusiona frutas, juega en modo normal o Match 3 y supera retos con distintos modos de juego." />
     <title>Fruit Merge</title>
-    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="manifest" href="/manifest.webmanifest?v=7" />
     <link rel="icon" type="image/png" sizes="16x16" href="/images/icons/favicon-16x16.png" />
     <link rel="icon" type="image/png" sizes="32x32" href="/images/icons/favicon-32x32.png" />
     <link rel="apple-touch-icon" sizes="180x180" href="/images/icons/apple-touch-icon.png" />
@@ -22,18 +23,26 @@
     <link rel="stylesheet" href="/css/match3-mode.css" />
     <link rel="stylesheet" href="/css/tutorial.css" />
     <link rel="stylesheet" href="/css/timed-warning.css" />
+    <link rel="stylesheet" href="/css/polish.css" />
   </head>
   <body>
     <main class="app">
       <section class="screen start-screen is-active" data-screen="start">
+        <div class="hero-fruits" aria-hidden="true">
+          <img src="/assets/sprites/fruits/fruit-1.png" alt="" />
+          <img src="/assets/sprites/fruits/fruit-5.png" alt="" />
+          <img src="/assets/sprites/fruits/fruit-9.png" alt="" />
+        </div>
         <div class="start-content">
-          <p class="eyebrow">Puzle de frutas</p>
-          <h1>Fruit Merge</h1>
+          <p class="eyebrow"><span class="live-dot"></span> Puzle de frutas</p>
+          <h1>Fruit <span>Merge</span></h1>
           <p class="lead">Fusiona cadenas, crea lineas de 3, domina modos especiales y lleva cada fruta hasta su maxima potencia.</p>
           <div class="start-actions">
-            <button class="primary" id="start-game">Jugar</button>
+            <button class="primary" id="start-game"><span>Jugar ahora</span><small>Elige tu partida</small></button>
+            <button class="quick-play" id="quick-play" hidden><span>Continuar</span><small id="quick-play-label"></small></button>
             <button class="secondary" id="about-game">Acerca de</button>
             <button class="secondary" id="share-game">Compartir</button>
+            <button class="secondary install-button" id="install-game">Instalar app</button>
           </div>
           <p class="share-feedback" id="share-feedback" aria-live="polite"></p>
         </div>
@@ -45,7 +54,7 @@
         <h2>Que mecanica quieres?</h2>
         <div class="variant-list">
           <button class="variant-card" data-variant="merge">
-            <strong>Normal</strong>
+            <strong>Fusion</strong>
             <span>Arrastra cadenas de frutas iguales para fusionarlas en la casilla destino.</span>
           </button>
           <button class="variant-card" data-variant="match3">
@@ -87,6 +96,10 @@
           <button class="mode-card" data-mode="cleanup">
             <strong>Limpieza</strong>
             <span>Las frutas combinadas desaparecen y no aparecen frutas nuevas.</span>
+          </button>
+          <button class="mode-card" data-mode="objective">
+            <strong>Objetivo</strong>
+            <span>Alcanza la puntuacion marcada antes de quedarte sin jugadas.</span>
           </button>
         </div>
       </section>
@@ -142,6 +155,11 @@
           <p id="tutorial-instruction"></p>
         </section>
 
+        <div class="game-progress" id="game-progress" hidden>
+          <div><span id="progress-label">Objetivo</span><strong id="progress-value">0 / 0</strong></div>
+          <span class="progress-track"><span id="progress-bar"></span></span>
+        </div>
+
         <div class="board" id="board" aria-label="Tablero de frutas"></div>
 
         <div class="menu-panel" id="menu-panel" aria-hidden="true">
@@ -190,6 +208,7 @@
           </div>
         </div>
         <button id="play-again">Jugar otra vez</button>
+        <button class="modal-secondary" id="back-home">Volver al inicio</button>
       </dialog>
 
       <dialog id="about-dialog" class="modal about-modal">
@@ -202,6 +221,19 @@
           <span>Partidas cortas en 8x8, 9x9 y 10x10</span>
         </div>
         <button id="close-about">Cerrar</button>
+      </dialog>
+
+      <dialog id="install-dialog" class="modal install-modal">
+        <p class="modal-kicker">Juega como una app</p>
+        <h2>Instala Fruit Merge</h2>
+        <div class="install-steps" id="install-steps">
+          <span><strong>1</strong> Abre el menu Compartir de Safari.</span>
+          <span><strong>2</strong> Toca “Añadir a pantalla de inicio”.</span>
+          <span><strong>3</strong> Confirma con “Añadir”.</span>
+        </div>
+        <p id="install-message">Tendras pantalla completa, icono propio y acceso incluso sin conexion.</p>
+        <button id="confirm-install" hidden>Instalar ahora</button>
+        <button class="modal-secondary" id="close-install">Entendido</button>
       </dialog>
     </main>
 
