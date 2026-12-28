@@ -1,3 +1,4 @@
+import { track } from "./analytics.js";
 import { MAX_MERGE_LEVEL, START_SIZE, MERGE_DELAY, MOVE_DELAY, STORAGE_KEY } from "./core/config.js";
 import { areAdjacent, getTile, makeBoard, sameTile } from "./core/board.js";
 import { settleBoard } from "./core/gravity.js";
@@ -130,6 +131,7 @@ function boot(size = game.size, difficulty = game.difficulty) {
   ui.board.replaceChildren();
   closeMenu();
   resetRenderer();
+  if(isTutorial())track("mode_training");else track("game_start");
   showScreen("game");
   draw(startMessage());
   startModeTimers();
@@ -885,6 +887,8 @@ function endGame(message) {
   if (game.gameOver) return;
   const tutorialCompleted = Boolean(isTutorial() && game.tutorial.current >= game.tutorial.steps.length);
   game.gameOver = true;
+  if(tutorialCompleted)track("tutorial_completed");
+  else if(!isTutorial()){track("game_end",{outcome:game.goalReached?"win":"loss",score:game.score});if(game.goalReached)track("challenge_complete",{score:game.score});}
   game.lastEndWasTutorial = tutorialCompleted;
   clearModeTimers();
   clearPath();
@@ -1033,7 +1037,7 @@ ui.backToStart.addEventListener("click", () => showScreen("start"));
 ui.backToVariants.addEventListener("click", () => showScreen("variants"));
 ui.backToModes.addEventListener("click", () => showScreen("modes"));
 ui.menuToggle.addEventListener("click", toggleMenu);
-ui.restart.addEventListener("click", () => boot());
+ui.restart.addEventListener("click", () => {if(!isTutorial())track("restart");boot()});
 ui.changeLevel.addEventListener("click", () => {
   closeMenu();
   clearModeTimers();
